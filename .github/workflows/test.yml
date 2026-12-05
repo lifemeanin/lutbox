@@ -9,6 +9,7 @@ on:
 jobs:
   test:
     runs-on: windows-latest
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v4
@@ -17,24 +18,51 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 安装依赖
+      - name: 环境信息
+        shell: pwsh
+        run: |
+          python -c "import sys,platform;print(sys.version);print(platform.platform())"
+          Write-Host "workdir=$PWD"
+
+      - name: 安装 Python 依赖
+        shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install imageio-ffmpeg
+          python -m pip install -r requirements.txt
+          python -c "import numpy,PIL,rawpy;print('numpy',numpy.__version__,'Pillow',PIL.__version__,'rawpy',rawpy.__version__)"
 
       - name: 准备 ffmpeg
         shell: pwsh
         run: |
-          # 仓库不内置 ffmpeg（100MB），CI 里用 pip 分发的版本；
-          # 本机 Smart App Control 拦截下载 exe 时这也是唯一的办法。
-          $ff = (python -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())").Trim()
-          Write-Host "ffmpeg = $ff"
-          "LUTBOX_FFMPEG=$ff" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          # 仓库不内置 ffmpeg（100MB），CI 用 pip 分发的静态构建。
+          # 直接复制到 bin\ffmpeg.exe —— 这是程序的首选查找路径，
+          # 比只靠环境变量更可靠。
+          python -m pip install imageio-ffmpeg
+          $src = (python -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())").Trim()
+          Write-Host "源 ffmpeg: $src"
+          if (-not (Test-Path $src)) { throw "找不到 imageio-ffmpeg 提供的可执行文件" }
+          New-Item -ItemType Directory -Force -Path bin | Out-Null
+          Copy-Item $src "bin/ffmpeg.exe" -Force
+          "LUTBOX_FFMPEG=$PWD/bin/ffmpeg.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & ./bin/ffmpeg.exe -hide_banner -version | Select-Object -First 1
+          # 关键能力：lut3d 滤镜 + libx264 编码器
+          $filters = & ./bin/ffmpeg.exe -hide_banner -filters 2>&1 | Out-String
+          $encs = & ./bin/ffmpeg.exe -hide_banner -encoders 2>&1 | Out-String
+          Write-Host ("lut3d=" + ($filters -match '\blut3d\b') + "  libx264=" + ($encs -match '\blibx264\b'))
+
+      - name: 环境体检（不阻断）
+        shell: pwsh
+        run: |
           python main.py doctor
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning::doctor 未通过，继续跑测试以收集更多信息"
+          }
 
       - name: 语法检查
-        run: python -m compileall -q src main.py tests
+        shell: pwsh
+        run: |
+          python -m compileall -q src main.py tests
+          if ($LASTEXITCODE -ne 0) { throw "源码有语法错误" }
 
       - name: 单元测试（不依赖相机样片）
         shell: pwsh
@@ -47,17 +75,21 @@ jobs:
             "tests/test_adjust.py",
             "tests/test_formats.py"
           )
-          $fail = 0
+          $fail = @()
           foreach ($s in $suites) {
-            Write-Host "==== $s" -ForegroundColor Cyan
+            Write-Host ""
+            Write-Host "======== $s" -ForegroundColor Cyan
             python $s
-            if ($LASTEXITCODE -ne 0) { $fail++ }
+            if ($LASTEXITCODE -ne 0) { $fail += $s; Write-Host "::error file=$s::套件失败" }
           }
-          if ($fail -gt 0) { Write-Error "$fail 个套件失败"; exit 1 }
+          if ($fail.Count -gt 0) {
+            Write-Host ("失败的套件: " + ($fail -join ", ")) -ForegroundColor Red
+            exit 1
+          }
           Write-Host "全部通过" -ForegroundColor Green
 
-      # 这几套需要真实相机样片；没有样片时脚本内部会自行跳过。
-      # 单独一步并允许失败，方便贡献者不上传私人素材也能跑 CI。
+      # 需要真实相机样片；没有样片时脚本内部会自行跳过。
+      # 单独一步且允许失败，方便外部贡献者不提供私人素材也能跑 CI。
       - name: 样片相关套件（可跳过）
         continue-on-error: true
         shell: pwsh
@@ -66,6 +98,6 @@ jobs:
         run: |
           foreach ($s in @("tests/test_real_media.py", "tests/test_raw_full.py",
                            "tests/test_raw_brightness.py", "tests/test_server.py")) {
-            Write-Host "==== $s" -ForegroundColor Cyan
+            Write-Host "======== $s" -ForegroundColor Cyan
             python $s
           }
