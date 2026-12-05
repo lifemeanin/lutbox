@@ -1,0 +1,35 @@
+# ===== 生成物 / 缓存（绝对不要提交）=====
+build/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 用户数据：LUT 库、导出成片、最近记录（含个人路径）
+lutbox-data/
+
+# 测试产生的图片/视频
+tests/out/
+
+# 调研过程的临时脚本与输出（只保留调研笔记）
+research/*
+!research/00-调研笔记.md
+research/fftest/
+research/out/
+
+# ===== ffmpeg 二进制（100MB，超过 GitHub 单文件上限，请自行放到 bin/）=====
+bin/*.exe
+bin/ffmpeg
+bin/ffprobe
+
+# ===== 编辑器 / 系统 =====
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ===== 本机配置 =====
+.env
+*.local

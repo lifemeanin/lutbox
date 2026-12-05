@@ -1,0 +1,209 @@
+/* ============================================================
+   主题 C · 拾光（多色 · 电影胶片）
+   灵感：王者荣耀「瑶 · 拾光映像」荣耀典藏皮肤
+   —— 红发 + 粉 + 黄的明亮配色、胶片拼接、放映机、多彩星星般的灵感碎片。
+
+   保留原来胶片主题的骨（齿孔 / 颗粒 / 快门），
+   但把单色暖褐换成红粉黄三色的流光。
+   ============================================================ */
+:root{
+  --bg-0:#151013;          /* 放映厅里的暗红褐 */
+  --bg-1:rgba(30,23,27,.88);   /* 面板：半透明，让底下的彩色光透一点上来 */
+  --bg-2:rgba(46,35,41,.92);
+  --bg-3:rgba(58,44,52,.95);
+  --line:rgba(255,205,220,.13);
+  --line-2:rgba(255,205,220,.24);
+
+  --fg:#F6EFEA;            /* 16.5:1 */
+  --fg-2:#C3B4AE;          /*  9.4:1 */
+  --fg-3:#9C8D88;          /*  5.9:1 */
+
+  --accent:#F39BBB;        /* 瑶的粉色 —— 只表示选中/主操作 */
+  --accent-ink:#1A0E12;
+  --accent-soft:rgba(243,155,187,.14);
+  --accent-line:rgba(243,155,187,.45);
+
+  --info:#F7D06B;          /* 黄：状态 */
+  --danger:#E4634C;        /* 红：危险/删除 */
+  --ok:#9FD08A;
+
+  --canvas:#100B0D;
+  --overlay:rgba(21,16,19,.62);
+  --split:rgba(255,240,244,.92);
+  --split-handle:rgba(255,240,244,.97);
+  --split-grip:#1E171B;
+
+  --r-sm:6px; --r-md:9px; --r-lg:13px;
+
+  /* 三色流光，供各组件复用 */
+  --yao-red:#E4634C;
+  --yao-pink:#F39BBB;
+  --yao-gold:#F7D06B;
+}
+
+/* ---- 背景：三团彩色光 + 多彩星星（灵感碎片） ---- */
+body{
+  background:
+    radial-gradient(46% 38% at 14% 6%, rgba(228,99,76,.30), transparent 62%),
+    radial-gradient(42% 36% at 86% 12%, rgba(243,155,187,.30), transparent 64%),
+    radial-gradient(52% 44% at 62% 96%, rgba(247,208,107,.22), transparent 66%),
+    radial-gradient(1.2px 1.2px at 22% 32%, rgba(255,240,240,.85), transparent 100%),
+    radial-gradient(1.4px 1.4px at 71% 24%, rgba(247,208,107,.9), transparent 100%),
+    radial-gradient(1.2px 1.2px at 44% 71%, rgba(243,155,187,.9), transparent 100%),
+    radial-gradient(1.6px 1.6px at 88% 62%, rgba(255,240,240,.7), transparent 100%),
+    radial-gradient(1.2px 1.2px at 12% 84%, rgba(247,208,107,.8), transparent 100%),
+    #151013;
+  background-size:190% 190%, 200% 200%, 210% 210%,
+                  1200px 1200px, 1400px 1400px, 1300px 1300px,
+                  1600px 1600px, 1500px 1500px, auto;
+  animation:yao-drift 28s ease-in-out infinite;
+}
+@keyframes yao-drift{
+  0%  {background-position:0% 40%,100% 0%,40% 100%,
+       0 0,0 0,0 0,0 0,0 0,0 0}
+  50% {background-position:70% 60%,20% 40%,80% 30%,
+       0 0,0 0,0 0,0 0,0 0,0 0}
+  100%{background-position:0% 40%,100% 0%,40% 100%,
+       0 0,0 0,0 0,0 0,0 0,0 0}
+}
+
+/* ---- 顶栏底边：会渐变的彩色胶片齿孔 ---- */
+.topbar{position:relative}
+.topbar::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:4px;
+  background:linear-gradient(90deg,
+    var(--yao-red), var(--yao-pink) 38%, var(--yao-gold) 70%, var(--yao-red));
+  -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 15px);
+  mask-image:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 15px);
+  opacity:.85;
+}
+
+/* ---- 面板：半透明 + 顶部一道三色细光 ---- */
+.card,.right,.modal-box,.drawer,.recent-strip{
+  border-color:rgba(255,205,220,.14);
+  box-shadow:inset 0 1px 0 rgba(255,220,230,.10),
+             0 10px 30px rgba(0,0,0,.40);
+}
+.card,.right{position:relative}
+.right::before,.card::before{
+  content:"";position:absolute;left:14px;right:14px;top:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--yao-pink),transparent);
+  opacity:.55;pointer-events:none;z-index:1;
+}
+
+/* ---- 主按钮：红→粉→金的流动渐变（三色始终可见，只是缓慢位移） ---- */
+.btn.primary,.primary-mini{
+  background:linear-gradient(115deg,
+    var(--yao-red) 0%, var(--yao-pink) 42%, var(--yao-gold) 78%, var(--yao-pink) 100%);
+  background-size:150% 100%;
+  background-position:0% 50%;
+  color:#1A0E12;font-weight:600;
+  border-color:rgba(255,235,240,.35);
+  box-shadow:inset 0 1px 0 rgba(255,245,248,.45),
+             0 4px 18px rgba(243,155,187,.30);
+  animation:yao-sheen 13s ease-in-out infinite;
+}
+@keyframes yao-sheen{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+.btn.priority{
+  border-color:var(--accent-line);color:var(--yao-pink);
+}
+.btn.priority:hover{background:var(--accent-soft)}
+
+/* ---- 选中态：粉色描边 + 柔光 ---- */
+.lut-item.active,.profile-item.active{
+  background:linear-gradient(180deg, rgba(243,155,187,.18), rgba(243,155,187,.06));
+  border-color:rgba(243,155,187,.50);
+  box-shadow:0 0 0 1px rgba(243,155,187,.18), 0 0 20px rgba(243,155,187,.14);
+}
+.lut-groups button.active{
+  background:rgba(243,155,187,.16);
+  border-color:rgba(243,155,187,.50);
+  color:var(--yao-pink);
+}
+
+/* ---- 滑杆：红金渐变滑块 ---- */
+input[type=range]::-webkit-slider-thumb{
+  background:linear-gradient(180deg,var(--yao-gold),var(--yao-pink));
+  border:1px solid rgba(255,235,240,.5);
+  box-shadow:0 0 10px rgba(243,155,187,.45);
+}
+input[type=range]:hover::-webkit-slider-thumb{
+  background:linear-gradient(180deg,#FFE49B,var(--yao-pink));
+  box-shadow:0 0 14px rgba(247,208,107,.55);
+}
+
+/* ---- 区块标题前的标记：三色小方块 ---- */
+.card-head h2{position:relative}
+.right .card-head h2::after,.left .card-head h2::after{
+  content:"";display:inline-block;width:16px;height:3px;margin-left:8px;
+  vertical-align:2px;border-radius:2px;
+  background:linear-gradient(90deg,var(--yao-red),var(--yao-pink),var(--yao-gold));
+  opacity:.8;
+}
+
+/* ---- 徽标 ---- */
+.media-card .badge.raw{
+  background:linear-gradient(135deg,var(--yao-pink),var(--yao-gold));
+  color:#1A0E12;border-color:transparent;font-weight:700;
+}
+.media-card .badge.vid{
+  background:rgba(30,23,27,.9);color:var(--yao-gold);
+  border-color:rgba(247,208,107,.35);
+}
+.lut-tag.v{color:var(--yao-gold)}
+.lut-tag.p{color:var(--yao-pink)}
+
+/* ---- 弹窗：快门开合 + 一点彩色边缘 ---- */
+.modal-box{
+  animation:shutter .30s cubic-bezier(.32,.72,.28,1);
+  border-color:rgba(255,205,220,.22);
+}
+@keyframes shutter{
+  0%{clip-path:inset(50% 0 50% 0);opacity:.4}
+  100%{clip-path:inset(0 0 0 0);opacity:1}
+}
+.drawer{animation:film-slide .28s cubic-bezier(.32,.72,.28,1)}
+@keyframes film-slide{
+  from{transform:translateX(14px);opacity:0}
+  to{transform:none;opacity:1}
+}
+
+/* ---- 按钮手感 ---- */
+.btn,.mini{
+  transition:transform .12s,box-shadow .12s,background .12s,border-color .12s;
+}
+.btn:active,.mini:active,.primary-mini:active{
+  transform:translateY(1px);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.45);
+}
+
+/* ---- 主题菜单：实心底，别让彩色光透进来 ---- */
+.theme-pop{
+  background:rgba(30,23,27,.97);
+  border-color:rgba(255,205,220,.22);
+  box-shadow:0 18px 46px rgba(0,0,0,.62);
+}
+.theme-pop button.active{
+  background:rgba(243,155,187,.16);color:var(--yao-pink);
+}
+
+/* ---- 缩略图 / 图片边缘：一层暖粉描边 ---- */
+.lut-thumb,.media-head img,.recent-item img,.media-card .thumb{
+  border-color:rgba(255,205,220,.18);
+}
+
+/* ---- 分割线握把：粉金 ---- */
+.split-line .handle{
+  background:linear-gradient(180deg,#FFF6F8,var(--yao-pink));
+  box-shadow:0 0 14px rgba(243,155,187,.6);
+}
+
+/* 画布绝不做任何模糊或彩色叠加，保证看片准确 */
+.canvas-wrap{
+  background:var(--canvas);
+  box-shadow:inset 0 0 50px rgba(0,0,0,.7);
+}

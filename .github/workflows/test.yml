@@ -1,0 +1,71 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install imageio-ffmpeg
+
+      - name: 准备 ffmpeg
+        shell: pwsh
+        run: |
+          # 仓库不内置 ffmpeg（100MB），CI 里用 pip 分发的版本；
+          # 本机 Smart App Control 拦截下载 exe 时这也是唯一的办法。
+          $ff = (python -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())").Trim()
+          Write-Host "ffmpeg = $ff"
+          "LUTBOX_FFMPEG=$ff" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          python main.py doctor
+
+      - name: 语法检查
+        run: python -m compileall -q src main.py tests
+
+      - name: 单元测试（不依赖相机样片）
+        shell: pwsh
+        run: |
+          $suites = @(
+            "tests/test_colorscience.py",
+            "tests/test_ffmpeg.py",
+            "tests/test_pipeline.py",
+            "tests/test_library.py",
+            "tests/test_adjust.py",
+            "tests/test_formats.py"
+          )
+          $fail = 0
+          foreach ($s in $suites) {
+            Write-Host "==== $s" -ForegroundColor Cyan
+            python $s
+            if ($LASTEXITCODE -ne 0) { $fail++ }
+          }
+          if ($fail -gt 0) { Write-Error "$fail 个套件失败"; exit 1 }
+          Write-Host "全部通过" -ForegroundColor Green
+
+      # 这几套需要真实相机样片；没有样片时脚本内部会自行跳过。
+      # 单独一步并允许失败，方便贡献者不上传私人素材也能跑 CI。
+      - name: 样片相关套件（可跳过）
+        continue-on-error: true
+        shell: pwsh
+        env:
+          LUTBOX_SAMPLE_DIR: ${{ github.workspace }}/samples
+        run: |
+          foreach ($s in @("tests/test_real_media.py", "tests/test_raw_full.py",
+                           "tests/test_raw_brightness.py", "tests/test_server.py")) {
+            Write-Host "==== $s" -ForegroundColor Cyan
+            python $s
+          }

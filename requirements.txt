@@ -1,0 +1,10 @@
+# LUTBox 运行依赖
+# Python 3.12+（用到 os.listdrives）
+numpy>=1.24
+Pillow>=10.0
+rawpy>=0.19          # LibRaw 绑定，负责各品牌 RAW 解码
+
+# 另外需要一个带 lut3d 滤镜的 ffmpeg（不通过 pip 安装）：
+#   - 放到 bin/ffmpeg.exe，或
+#   - 设置环境变量 LUTBOX_FFMPEG 指向可执行文件
+# 详见 README「安装」一节

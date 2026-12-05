@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>LUTBox · 跨相机 LUT / 滤镜工作台</title>
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">L</div>
+    <div>
+      <h1>LUTBox</h1>
+      <p>跨相机 LUT / 滤镜工作台</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="theme-menu" id="themeMenu">
+      <button id="btnTheme" class="mini" aria-haspopup="true" aria-expanded="false"
+              title="切换界面风格">主题 ▾</button>
+      <div class="theme-pop hidden" id="themePop" role="menu">
+        <button data-theme="pixel" role="menuitem">像素</button>
+        <button data-theme="light" role="menuitem">纸面</button>
+        <button data-theme="film" role="menuitem">拾光</button>
+        <button data-theme="glass" role="menuitem">玻璃</button>
+      </div>
+    </div>
+    <span id="sysStatus" class="pill">正在检测环境…</span>
+    <button id="btnOpen" class="btn ghost">打开素材</button>
+    <button id="btnExport" class="btn priority" disabled>导出成片</button>
+    <button id="btnQuit" class="btn ghost" title="关闭本地服务">退出</button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- 左：素材 + LUT 库 -->
+  <aside class="panel left">
+    <section class="card">
+      <div class="card-head">
+        <h2>素材</h2>
+        <button id="btnPick" class="mini">选择文件…</button>
+      </div>
+      <div id="dropzone" class="dropzone">
+        <div class="dz-icon"></div>
+        <p>把照片 / 视频拖到这里</p>
+        <p class="hint">支持 JPG · PNG · ARW(内嵌预览) · MP4 · MOV</p>
+        <input id="filePathInput" type="text" placeholder="或粘贴完整文件路径后回车" />
+      </div>
+      <div id="mediaInfo" class="media-info hidden"></div>
+    </section>
+
+    <section class="card grow">
+      <div class="card-head">
+        <h2>LUT 库</h2>
+        <span id="lutCount" class="count">0</span>
+      </div>
+      <div class="search-row">
+        <input id="lutSearch" type="search" placeholder="搜索风格 / 分组…" />
+        <button id="btnImportLut" class="mini" title="导入 .cube 文件">+ 导入</button>
+      </div>
+      <div id="lutGroups" class="lut-groups"></div>
+      <div id="lutList" class="lut-list"></div>
+    </section>
+  </aside>
+
+  <!-- 中：畫布 -->
+  <section class="panel center">
+    <div class="canvas-wrap" id="canvasWrap">
+      <div id="placeholder" class="placeholder">
+        <div class="ph-icon"></div>
+        <h2>开始编辑</h2>
+        <p>从左侧选择一张照片或视频，或直接把文件拖进来。<br/>
+           所有处理都在你的电脑本地完成，原片不会被修改。</p>
+        <button id="btnPick2" class="btn primary">选择素材</button>
+      </div>
+      <div id="viewer" class="viewer hidden">
+        <div class="img-stack" id="imgStack">
+          <img id="imgAfter" alt="效果图" draggable="false" />
+          <div class="after-clip" id="afterClip"><img id="imgBefore" alt="原图" draggable="false" /></div>
+          <div class="split-line" id="splitLine"><span class="handle"></span></div>
+        </div>
+        <!-- 动效对比：两段代理视频，同一分割线 -->
+        <div class="img-stack hidden" id="motionStack">
+          <video id="videoPlayer" class="proxy-video" playsinline loop muted></video>
+          <div class="after-clip" id="motionClip">
+            <video id="videoPlayerOriginal" class="proxy-video" playsinline loop muted></video>
+          </div>
+          <div class="split-line" id="motionSplit"><span class="handle"></span></div>
+        </div>
+        <div id="busy" class="busy hidden"><div class="spinner"></div><span>渲染中…</span></div>
+      </div>
+    </div>
+    <!-- 色彩链读数：本界面的签名元素，等宽显示当前真实生效的处理链 -->
+    <div class="pipeline" id="pipeline">
+      <span class="pipe-dot"></span><span id="pipelineText">等待素材</span>
+    </div>
+    <div class="viewbar">
+      <div class="seg" id="viewMode">
+        <button data-mode="split" class="active">对比</button>
+        <button data-mode="after">效果</button>
+        <button data-mode="before">原图</button>
+      </div>
+      <div class="hint-inline" id="viewHint">拖动中间竖线对比前后</div>
+      <div class="right-mini">
+        <button id="btnVideoMode" class="mini hidden">视频动效预览</button>
+        <button id="btnReveal" class="mini hidden">在文件夹中显示</button>
+        <button id="btnCloseMedia" class="mini hidden" title="关闭当前素材（不删除文件）">关闭素材</button>
+      </div>
+    </div>
+    <div class="recent-strip" id="recentStrip">
+      <span class="rs-label">最近</span>
+      <div id="recentList" class="recent-list"></div>
+      <button id="btnClearRecent" class="mini rs-clear" title="清空「最近打开」记录（不会删除任何文件）">清除</button>
+    </div>
+  </section>
+
+  <!-- 右：参数 -->
+  <aside class="panel right">
+    <section class="card">
+      <div class="card-head"><h2>源档案</h2><span class="count">相机拍的是什么档位</span></div>
+      <div id="profileList" class="profile-list"></div>
+      <p class="tip" id="profileNote"></p>
+    </section>
+
+    <section class="card grow">
+      <div class="card-head"><h2>当前风格</h2><span id="curLutName" class="count">原片</span></div>
+
+      <label class="slider-row">
+        <span>强度</span>
+        <input id="strength" type="range" min="0" max="100" value="100" />
+        <output id="strengthVal">100%</output>
+      </label>
+
+      <label class="slider-row">
+        <span>曝光</span>
+        <input id="exposure" type="range" min="-100" max="100" value="0" />
+        <output id="exposureVal">0.0 EV</output>
+      </label>
+
+      <div class="row">
+        <span>输出伽马</span>
+        <div class="seg small" id="gammaSeg">
+          <button data-gamma="bt709" class="active" title="电视/视频标准曲线（BT.709）">BT.709</button>
+          <button data-gamma="gamma22" title="纯幂函数 2.2 近似">2.2</button>
+        </div>
+      </div>
+      <p class="tip" id="gammaNote">
+        <b>输出伽马</b>= 成片用哪条亮度曲线编码。<b>BT.709</b> 是电视/视频标准，
+        与播放器、平台、看图软件都一致，<b>日常保持它</b>；<b>2.2</b> 是纯幂函数近似，
+        只在特定工具需要时才切。
+      </p>
+
+      <div class="row only-photo">
+        <span>图片格式</span>
+        <div class="seg small" id="photoFmtSeg">
+          <button data-f="jpg" class="active" title="最通用，体积小">JPG</button>
+          <button data-f="png" title="无损，适合再编辑">PNG</button>
+          <button data-f="tiff" title="无损，印刷/归档">TIFF</button>
+          <button data-f="webp" title="压缩率最高，网页用">WebP</button>
+        </div>
+      </div>
+
+      <div class="row only-video">
+        <span>视频格式</span>
+        <div class="seg small" id="videoFmtSeg">
+          <button data-f="mp4" class="active" title="最通用">MP4</button>
+          <button data-f="mov" title="Mac/FCP 友好">MOV</button>
+          <button data-f="prores" title="剪辑用中间格式，体积很大">ProRes</button>
+          <button data-f="webm" title="免版权，编码较慢">WebM</button>
+        </div>
+      </div>
+
+      <div class="row" id="qualityRow">
+        <span id="qualityLabel">导出质量</span>
+        <div class="seg small" id="qualitySeg">
+          <button data-q="高" class="active">高</button>
+          <button data-q="中">中</button>
+          <button data-q="低">低</button>
+        </div>
+      </div>
+
+      <div class="row only-video">
+        <span>视频编码</span>
+        <div class="seg small" id="encoderSeg">
+          <button data-speed="0" class="active" title="libx264：画质最好，慢">画质</button>
+          <button data-speed="1" title="AMD 硬件编码：快 1.5-2 倍，画质略逊">速度</button>
+        </div>
+      </div>
+
+      <label class="row checkbox only-video">
+        <input id="keepAudio" type="checkbox" checked />
+        <span>导出视频保留音频</span>
+      </label>
+
+      <button id="btnAdjust" class="btn wide adjust-entry">
+        精细调整（对比度 / 色温 / 锐化 …）
+      </button>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>导出</h2></div>
+      <div class="row col">
+        <span class="label">保存到</span>
+        <div class="path-row">
+          <input id="exportDir" type="text" readonly />
+          <button id="btnPickDir" class="mini" title="用文件浏览器选择导出文件夹">浏览…</button>
+        </div>
+      </div>
+      <div id="exportResult" class="export-result hidden"></div>
+      <button id="btnExport2" class="btn primary wide" disabled>导出成片</button>
+      <p class="tip" id="exportHint">照片导出为全分辨率；视频导出 H.264 MP4。<br/>预览与导出走同一条色彩链，所见即所得。</p>
+    </section>
+  </aside>
+</main>
+
+<!-- 文件选择弹窗 -->
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle">选择文件</h3>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span id="modalCount" class="count"></span>
+        <button id="modalClose" class="mini">关闭</button>
+      </div>
+    </div>
+    <div class="modal-path" id="modalPath"></div>
+    <div class="modal-roots" id="modalRoots"></div>
+    <div class="modal-list" id="modalList"></div>
+    <div class="modal-foot hidden" id="modalFoot">
+      <span id="modalFootHint">选中的文件夹会作为导出位置</span>
+      <button id="btnUseDir" class="btn primary">使用此文件夹</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<!-- 精细调整抽屉 -->
+<div id="adjustDrawer" class="drawer hidden">
+  <div class="drawer-head">
+    <div>
+      <h3>精细调整</h3>
+      <p id="adjustSummary">全部为默认值</p>
+    </div>
+    <div class="drawer-actions">
+      <button id="btnAdjustReset" class="mini">全部重置</button>
+      <button id="btnAdjustClose" class="mini primary-mini">完成</button>
+    </div>
+  </div>
+  <div id="adjustBody" class="drawer-body"></div>
+  <div class="drawer-foot">
+    拖动即时预览 · 双击滑杆恢复默认 · 这些参数会同时作用于预览和导出
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

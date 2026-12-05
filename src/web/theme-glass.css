@@ -1,0 +1,151 @@
+/* ============================================================
+   主题 C · 玻璃（拟态玻璃 · 液态流动）
+   深色底 + 缓慢流动的液态色团；浮动层用 backdrop-filter 磨砂。
+   注意：模糊只用在「浮动层」（顶栏/弹窗/抽屉/检查器），
+   画布本身保持不透明——绝不对照片做模糊。
+   ============================================================ */
+:root{
+  --bg-0:#0A0D14;
+  --bg-1:transparent;      /* 由玻璃层自己画背景 */
+  --bg-2:rgba(255,255,255,.06);
+  --bg-3:rgba(255,255,255,.11);
+  --line:rgba(255,255,255,.10);
+  --line-2:rgba(255,255,255,.18);
+
+  --fg:#F2F4F8;            /* 16.4:1 */
+  --fg-2:#B4BCC9;          /*  9.2:1 */
+  --fg-3:#8C95A5;          /*  5.6:1 */
+
+  --accent:#8AB4FF;        /* 冷光蓝 —— 只表示选中/主操作 */
+  --accent-ink:#08101F;
+  --accent-soft:rgba(138,180,255,.14);
+  --accent-line:rgba(138,180,255,.42);
+
+  --info:#8AD9F5;
+  --danger:#FF9A9A;
+  --ok:#9BE7B0;
+
+  --canvas:#05070B;
+  --overlay:rgba(5,7,11,.55);
+  --split:rgba(255,255,255,.92);
+  --split-handle:rgba(255,255,255,.97);
+  --split-grip:#0A0D14;
+
+  --r-sm:8px; --r-md:12px; --r-lg:18px;
+}
+
+/* ---- 液态流动的底：三层色团缓慢漂移 ---- */
+body{
+  background:
+    radial-gradient(60% 50% at 18% 8%, rgba(84,120,255,.42), transparent 60%),
+    radial-gradient(55% 45% at 82% 18%, rgba(170,96,255,.34), transparent 62%),
+    radial-gradient(70% 60% at 50% 100%, rgba(38,196,214,.30), transparent 65%),
+    #06080D;
+  background-size:180% 180%, 190% 190%, 200% 200%, auto;
+  animation:liquid-drift 34s ease-in-out infinite;
+}
+@keyframes liquid-drift{
+  0%{background-position:0% 30%,100% 0%,50% 100%,0 0}
+  50%{background-position:60% 70%,30% 40%,20% 40%,0 0}
+  100%{background-position:0% 30%,100% 0%,50% 100%,0 0}
+}
+
+/* ---- 玻璃层：只给浮动层用 ---- */
+.topbar,.right,.card,.recent-strip,.modal-box,.drawer,.toast{
+  background:linear-gradient(160deg, rgba(255,255,255,.085), rgba(255,255,255,.035));
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+  backdrop-filter:blur(20px) saturate(160%);
+  border:1px solid rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),
+             0 10px 34px rgba(0,0,0,.42);
+}
+/* 检查器内部不要再叠一层模糊（会糊成一团） */
+.right .card{
+  background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
+  border:none;box-shadow:none;
+}
+/* 画布：绝不做磨砂，否则照片被糊 */
+.canvas-wrap{
+  background:var(--canvas);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  border-color:rgba(255,255,255,.10);
+  box-shadow:inset 0 0 40px rgba(0,0,0,.6);
+}
+
+/* ---- 按钮：磨砂玻璃 + 高光边 ---- */
+.btn,.mini,.primary-mini,.seg button{
+  position:relative;overflow:hidden;
+  background:linear-gradient(180deg, rgba(255,255,255,.13), rgba(255,255,255,.045));
+  border:1px solid rgba(255,255,255,.20);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),
+             0 2px 10px rgba(0,0,0,.30);
+}
+.btn:hover,.mini:hover,.primary-mini:hover{
+  border-color:rgba(255,255,255,.34);
+  background:linear-gradient(180deg, rgba(255,255,255,.19), rgba(255,255,255,.07));
+}
+.btn.ghost{background:transparent;border-color:transparent;box-shadow:none}
+.btn.primary{
+  background:linear-gradient(135deg,#9DC2FF,#C6A8FF);
+  color:var(--accent-ink);
+  border-color:rgba(255,255,255,.42);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),
+             0 6px 22px rgba(138,180,255,.38);
+}
+.btn.primary:hover{
+  background:linear-gradient(135deg,#B4D0FF,#D6BEFF);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.75),
+             0 8px 28px rgba(160,140,255,.48);
+}
+.btn.priority{
+  border-color:rgba(138,180,255,.50);
+  color:#BBD4FF;
+}
+.seg{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+.seg button{background:transparent;border:none;box-shadow:none}
+.seg button.active{
+  background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.10));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 2px 8px rgba(0,0,0,.25);
+}
+
+/* ---- 液态点击涟漪 ---- */
+.liquid-ripple{
+  position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle, rgba(255,255,255,.55) 0%, rgba(255,255,255,.10) 45%, transparent 65%);
+  transform:scale(0);opacity:.9;
+  animation:liquid-ripple .68s cubic-bezier(.16,.8,.3,1) forwards;
+}
+@keyframes liquid-ripple{
+  0%{transform:scale(0);opacity:.85}
+  60%{opacity:.45}
+  100%{transform:scale(1);opacity:0}
+}
+.btn.primary .liquid-ripple{
+  background:radial-gradient(circle, rgba(255,255,255,.9) 0%, rgba(255,255,255,.25) 45%, transparent 65%);
+}
+
+/* 选中态：玻璃片被点亮 */
+.lut-item.active,.profile-item.active{
+  background:linear-gradient(180deg, rgba(138,180,255,.20), rgba(138,180,255,.08));
+  border-color:rgba(138,180,255,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+}
+
+/* 主题菜单：玻璃主题下 --bg-1 是 transparent，菜单必须自己给实心底，
+   否则文字会压在画面上看不清 */
+.theme-pop{
+  background:rgba(14,17,24,.95);
+  -webkit-backdrop-filter:blur(26px) saturate(170%);
+  backdrop-filter:blur(26px) saturate(170%);
+  border:1px solid rgba(255,255,255,.20);
+  box-shadow:0 18px 46px rgba(0,0,0,.62);
+}
+.theme-pop button.active{
+  background:rgba(138,180,255,.20);color:#C6DAFF;
+}
+
+/* 缩略图也给一点玻璃边 */
+.lut-thumb,.media-head img,.recent-item img,.media-card .thumb{
+  border-color:rgba(255,255,255,.18);
+  box-shadow:0 2px 10px rgba(0,0,0,.45);
+}

@@ -1,0 +1,20 @@
+* text=auto eol=lf
+
+*.py    text eol=lf
+*.js    text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.txt   text eol=lf
+
+# Windows 启动脚本必须保留 CRLF，否则 .pyw 双击行为可能异常
+*.pyw   text eol=crlf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.mp4   binary
+*.cube  binary

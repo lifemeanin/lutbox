@@ -1,0 +1,156 @@
+/* ============================================================
+   主题 A · 像素（默认）
+   复古像素/终端气质：全直角、2px 硬边框、错位硬阴影、等宽字、
+   台阶式过渡。画面本身保持真实渲染，只让"界面外壳"像素化。
+   ============================================================ */
+:root{
+  --bg-0:#0E0E12;
+  --bg-1:#16161C;
+  --bg-2:#1E1E26;
+  --bg-3:#2A2A35;
+  --line:#3A3A48;
+  --line-2:#5C5C70;
+
+  --fg:#EDEDF4;            /* 15.5:1 */
+  --fg-2:#B0B0C2;          /*  8.4:1 */
+  --fg-3:#8F8FA4;          /*  5.7:1 */
+
+  --accent:#7DF2A0;        /* 像素绿 —— 只表示选中/主操作 */
+  --accent-ink:#08160D;
+  --accent-soft:rgba(125,242,160,.14);
+  --accent-line:rgba(125,242,160,.55);
+
+  --info:#7DC8F2;
+  --danger:#F28A8A;
+  --ok:#7DF2A0;
+
+  --canvas:#0A0A0D;
+  --overlay:rgba(10,10,13,.74);
+  --split:rgba(237,237,244,.95);
+  --split-handle:#EDEDF4;
+  --split-grip:#0A0A0D;
+
+  /* 全直角 */
+  --r-sm:0px; --r-md:0px; --r-lg:0px;
+  /* 全等宽：终端/像素感的主要来源 */
+  --font:"Cascadia Mono",Consolas,ui-monospace,"Courier New",monospace;
+}
+
+/* 台阶式过渡：不做平滑缓动，像低帧动画 */
+*,*::before,*::after{transition-timing-function:steps(2,end) !important}
+
+/* ---- 硬边框 + 错位硬阴影（像素风的骨架） ---- */
+.card,.right,.modal-box,.drawer,.recent-strip,.toast,.seg,
+.export-result,.dropzone,.media-card,.btn,.mini,.primary-mini,
+input[type=text],.search-row input,.drawer-head,.drawer-foot,
+.modal-head,.modal-path,.modal-roots{
+  border-width:2px !important;
+}
+.card,.right,.modal-box,.drawer,.recent-strip,.toast,.media-card{
+  box-shadow:3px 3px 0 #07070A;
+}
+.btn,.mini,.primary-mini{ box-shadow:2px 2px 0 #07070A; }
+.btn:active,.mini:active,.primary-mini:active{
+  transform:translate(2px,2px);box-shadow:none;
+}
+.btn.primary,.primary-mini{ box-shadow:2px 2px 0 #062012; }
+
+/* 圆角的东西一律削平 */
+.logo,.lut-thumb,.media-card .badge,.profile-item .dot,
+.recent-item img,.recent-item .ri-del,.image-welcome,
+.lut-groups button,.seg,.seg button,.pill,.split-line .handle,
+.media-card.dir .thumb-ph,.media-head img{border-radius:0 !important}
+
+/* 列表底部的柔和渐隐 → 像素风不要柔和，直接关掉 */
+.card.grow::after{display:none}
+
+/* 画布门框角标做粗一点，仍保持 L 形（只画两条边） */
+.canvas-wrap::before{width:20px;height:20px;border-width:2px 0 0 2px}
+.canvas-wrap::after{width:20px;height:20px;border-width:0 2px 2px 0}
+
+/* 对比线握把改成方块 */
+.split-line .handle{width:26px;height:26px}
+.split-line .handle::before,.split-line .handle::after{width:2px;top:7px;bottom:7px}
+.split-line .handle::before{left:8px}
+.split-line .handle::after{right:8px}
+
+/* 滑杆：方形滑块 + 粗轨道 */
+input[type=range]{height:6px;border-radius:0}
+input[type=range]::-webkit-slider-thumb{
+  width:14px;height:14px;border-radius:0;
+  background:var(--accent);border:2px solid var(--accent-ink);
+}
+input[type=range]:hover::-webkit-slider-thumb{background:var(--accent)}
+
+/* 复选框也做成方块 */
+.row input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent)}
+
+/* 载入指示器：方块脉冲，而不是圆环旋转 */
+.spinner{
+  width:14px;height:14px;border-radius:0;border-width:2px;
+  animation:pixel-blink .8s steps(2,end) infinite;
+}
+@keyframes pixel-blink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+
+/* 标题字全大写 + 字距，终端味 */
+.brand h1{letter-spacing:.06em}
+.card-head h2,.adj-group h4{letter-spacing:.12em}
+
+/* 空状态的光圈圆环 → 方框 */
+.ph-icon::before,.ph-icon::after{border-radius:0}
+
+/* 选中态用 2px 亮边，而不是柔和的淡色块 */
+.lut-item.active,.profile-item.active,.lut-groups button.active{
+  box-shadow:inset 0 0 0 1px var(--accent-line);
+}
+
+/* 徽标也做成方块红/绿块 */
+.media-card .badge.raw,.media-card .badge.vid{border-radius:0 !important}
+
+/* ============================================================
+   复古加强：扫描线、方角滚动条、像素消散点击
+   ============================================================ */
+
+/* ---- 细扫描线（只铺面板，不碰画布，避免影响看片） ---- */
+.topbar,.card,.right,.recent-strip,.modal-box,.drawer,.toast{
+  background-image:repeating-linear-gradient(
+    0deg, rgba(255,255,255,.030) 0 1px, transparent 1px 3px);
+}
+
+/* ---- 方角滚动条（默认滚动条太"圆滑"，破坏像素感） ---- */
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:var(--bg-2)}
+::-webkit-scrollbar-thumb{
+  background:var(--line-2);border:3px solid var(--bg-2);border-radius:0;
+}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+::-webkit-scrollbar-corner{background:var(--bg-2)}
+
+/* ---- 像素消散：按钮被切成 8×3 小块，错峰飞出 ---- */
+.px-frag{position:fixed;pointer-events:none;z-index:70}
+.px-frag i{
+  position:absolute;display:block;
+  background:var(--frag-bg, var(--accent));
+  animation:px-dissolve .34s steps(3,end) forwards;
+}
+@keyframes px-dissolve{
+  0%  {opacity:1;transform:translate(0,0)}
+  55% {opacity:.75;transform:translate(1px,-2px)}
+  100%{opacity:0;transform:translate(3px,-7px)}
+}
+
+/* ---- 按钮按下：整块位移 2px，不做缩放（像素风不缩放） ---- */
+.btn:active,.mini:active,.primary-mini:active{
+  transform:translate(2px,2px) !important;box-shadow:none !important;
+}
+
+/* ---- 复古细节：输入框聚焦时是粗亮框，而不是柔和光晕 ---- */
+input[type=text]:focus,.search-row input:focus{
+  outline:2px solid var(--accent);outline-offset:0;
+}
+
+/* ---- 区块标题前加一个像素小方块，像老界面的列表标记 ---- */
+.card-head h2::before,.adj-group h4::before{
+  content:"";display:inline-block;width:4px;height:4px;
+  background:var(--accent);margin-right:7px;vertical-align:2px;
+}
