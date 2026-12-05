@@ -1,4 +1,9 @@
 # LUTBox · 跨相机 LUT / 滤镜工作台
+
+[![tests](https://github.com/lifemeanin/lutbox/actions/workflows/test.yml/badge.svg)](https://github.com/lifemeanin/lutbox/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
+
 > **English** · LUTBox is a local Windows color-grading bench for photos and videos.
 > It applies any `.cube` LUT (plus 52 built-in looks named after the manufacturers'
 > own grading modes) to RAW / JPEG / MP4 footage from **any** camera, with a
