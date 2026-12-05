@@ -250,7 +250,24 @@ def cmd_grade(args):
     return 0 if r.ok else 1
 
 
+def _fix_console_encoding() -> None:
+    """把标准输出/错误切到 UTF-8。
+
+    Windows 控制台默认不是 UTF-8（英文系统是 cp1252，中文系统是 cp936），
+    这时 print 中文会抛 UnicodeEncodeError 直接崩掉——CI 上就是这样挂的。
+    切换后即使终端不支持中文，也只是显示乱码，不会中断程序。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            reconfigure = getattr(stream, "reconfigure", None)
+            if reconfigure is not None:
+                reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
 def main():
+    _fix_console_encoding()
     ap = argparse.ArgumentParser(description="LUTBox — 跨相机 LUT / 滤镜工作台")
     sub = ap.add_subparsers(dest="cmd")
 
